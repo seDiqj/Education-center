@@ -6,26 +6,50 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ClassRoomController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TeacherController;
+use App\Http\Controllers\Auth\LoginController;
 
-// صفحه اصلی → داشبورد
+/*
+|--------------------------------------------------------------------------
+| Public Routes (بدون لاگین)
+|--------------------------------------------------------------------------
+*/
+
+// صفحه اصلی → لاگین
 Route::get('/', function () {
-    return redirect()->route('dashboard');
+    return redirect()->route('login');
 });
 
-// داشبورد
-Route::get('/dashboard', function(){
-    return view('dashboard', [
-        'students' => \App\Models\Student::count(),
-        'todayIncome' => \App\Models\Payment::whereDate('payment_date', now())->sum('amount'),
-        'monthIncome' => \App\Models\Payment::whereMonth('payment_date', now()->month)->sum('amount'),
-        'recentStudents' => \App\Models\Student::latest()->take(5)->get(),
-        'recentPayments' => \App\Models\Payment::with('student')->latest()->take(5)->get(),
-    ]);
-})->name('dashboard');
+// Login
+Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [LoginController::class, 'login'])->name('login.submit');
 
-// روت منابع
-Route::resource('students', StudentController::class);
-Route::resource('payments', PaymentController::class);
-Route::resource('classes', ClassRoomController::class);
-Route::get('/reports', [ReportController::class, 'index'])->name('reports');
-Route::resource('teachers', TeacherController::class);
+
+/*
+|--------------------------------------------------------------------------
+| Protected Routes (نیاز به لاگین)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth')->group(function () {
+
+    // Dashboard
+    Route::get('/dashboard', function(){
+        return view('dashboard', [
+            'students' => \App\Models\Student::count(),
+            'todayIncome' => \App\Models\Payment::whereDate('payment_date', now())->sum('amount'),
+            'monthIncome' => \App\Models\Payment::whereMonth('payment_date', now()->month)->sum('amount'),
+            'recentStudents' => \App\Models\Student::latest()->take(5)->get(),
+            'recentPayments' => \App\Models\Payment::with('student')->latest()->take(5)->get(),
+        ]);
+    })->name('dashboard');
+
+    // Resources
+    Route::resource('students', StudentController::class);
+    Route::resource('payments', PaymentController::class);
+    Route::resource('classes', ClassRoomController::class);
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+    Route::resource('teachers', TeacherController::class);
+
+    // Logout
+    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+});
